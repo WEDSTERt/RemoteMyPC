@@ -132,12 +132,22 @@ public final class Main {
         };
 
         CountDownLatch shutdown = new CountDownLatch(1);
+        // Комбинации (версия 1.17): хранилище в %APPDATA%\Pult\combos, исполнитель шагов через роутер.
+        ru.pult.pc.combos.ComboStore comboStore = new ru.pult.pc.combos.ComboStore(dataDir.resolve("combos"), mapper);
+        ru.pult.pc.combos.ComboRunner comboRunner = new ru.pult.pc.combos.ComboRunner(
+                new ru.pult.pc.combos.ComboActionsImpl(router), Main::journal);
+        router.attachCombos(comboStore, comboRunner);
+        comboRunner.onProgress(p -> server.broadcast(new Envelope("combo.progress", Envelope.newRequestId(),
+                mapper.valueToTree(java.util.Map.of("comboId", p.comboId(), "stepIndex", p.stepIndex(),
+                        "stepsTotal", p.stepsTotal(), "stepType", p.stepType() == null ? "" : p.stepType(),
+                        "status", p.status())))));
         TrayController tray = new TrayController(
                 messages,
                 () -> journal("Сервер работает, порт " + PORT + ", программ: " + apps.visible(false).size()),
                 enablePairing,
                 () -> chooseExeForGame(apps),
                 () -> ru.pult.pc.scripts.ScriptEditorWindow.open(mapper, scripts, apps, runner, scriptLauncher),
+                () -> ru.pult.pc.combos.ComboEditorWindow.open(comboStore, apps, scripts, comboRunner),
                 shutdown::countDown);
         if (!tray.install()) {
             LOG.warning(messages.getString("error.tray.unsupported"));

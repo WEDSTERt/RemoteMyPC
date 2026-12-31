@@ -197,28 +197,33 @@ public final class Win32Input {
 
     /** Ввод строки через Unicode: каждый символ как пара нажатие/отпускание. */
     public static void text(String value) {
-        // Символ, который есть на клавиатуре текущей раскладки, нажимается как клавиша (скан-код, Shift при необходимости):
-        // игры обычно игнорируют Unicode-события. Остальные символы — через Unicode (версия 1.16).
+        // Символ, который есть на клавиатуре текущей раскладки, нажимается как клавиша (скан-код, Shift при необходимости);
+        // остальные — через Unicode. Каждый символ отправляется отдельно с паузой: при пачке Unicode-события теряются (версия 1.17).
         long layout = currentLayout();
-        List<Input> events = new ArrayList<>();
         for (int i = 0; i < value.length(); i++) {
             char c = value.charAt(i);
+            List<Input> events = new ArrayList<>();
             short r = Native32.INSTANCE.VkKeyScanExW(c, layout);
             if (r == -1) {
                 events.add(unicode(c, 0));
                 events.add(unicode(c, KEYEVENTF_KEYUP));
-                continue;
+            } else {
+                int vk = r & 0xFF;
+                boolean shift = ((r >> 8) & 1) != 0;
+                if (shift) events.add(keyboard(0x10, 0));
+                events.add(keyboard(vk, 0));
+                events.add(keyboard(vk, KEYEVENTF_KEYUP));
+                if (shift) events.add(keyboard(0x10, KEYEVENTF_KEYUP));
             }
-            int vk = r & 0xFF;
-            boolean shift = ((r >> 8) & 1) != 0;
-            if (shift) events.add(keyboard(0x10, 0));
-            events.add(keyboard(vk, 0));
-            events.add(keyboard(vk, KEYEVENTF_KEYUP));
-            if (shift) events.add(keyboard(0x10, KEYEVENTF_KEYUP));
+            send(events.toArray(new Input[0]));
+            try {
+                Thread.sleep(10);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            }
         }
-        send(events.toArray(new Input[0]));
     }
-
     /** Раскладка активного окна (потока фокуса), иначе раскладка текущего потока. */
     static long currentLayout() {
         com.sun.jna.platform.win32.WinDef.HWND fg = User32.INSTANCE.GetForegroundWindow();

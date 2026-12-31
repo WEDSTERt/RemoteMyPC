@@ -28,6 +28,7 @@ public final class TrayController {
     private final Runnable onShowQr;
     private final Runnable onChooseExe;
     private final Runnable onEditScripts;
+    private final Runnable onCombos;
     private TrayIcon trayIcon;
 
     /**
@@ -35,12 +36,13 @@ public final class TrayController {
      * @param onShowStatus действие пункта «Статус» (показать состояние сервера)
      * @param onExit       действие пункта «Выход»
      */
-    public TrayController(ResourceBundle messages, Runnable onShowStatus, Runnable onShowQr, Runnable onChooseExe, Runnable onEditScripts, Runnable onExit) {
+    public TrayController(ResourceBundle messages, Runnable onShowStatus, Runnable onShowQr, Runnable onChooseExe, Runnable onEditScripts, Runnable onCombos, Runnable onExit) {
         this.messages = Objects.requireNonNull(messages, "messages");
         this.onShowStatus = Objects.requireNonNull(onShowStatus, "onShowStatus");
         this.onShowQr = Objects.requireNonNull(onShowQr, "onShowQr");
         this.onChooseExe = Objects.requireNonNull(onChooseExe, "onChooseExe");
         this.onEditScripts = Objects.requireNonNull(onEditScripts, "onEditScripts");
+        this.onCombos = Objects.requireNonNull(onCombos, "onCombos");
         this.onExit = Objects.requireNonNull(onExit, "onExit");
     }
 
@@ -64,6 +66,9 @@ public final class TrayController {
         MenuItem editScripts = new MenuItem("Редактор сценариев…");
         editScripts.addActionListener(e -> onEditScripts.run());
         menu.add(editScripts);
+        MenuItem combos = new MenuItem("Комбинации…");
+        combos.addActionListener(e -> onCombos.run());
+        menu.add(combos);
         menu.addSeparator();
         menu.add(exit);
 

@@ -42,8 +42,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.journeyapps.barcodescanner.ScanContract
-import com.journeyapps.barcodescanner.ScanOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -98,17 +96,15 @@ fun PultScreen(deviceId: String, deviceName: String) {
         }
     }
 
-    val scanLauncher = rememberLauncherForActivityResult(ScanContract()) { scan ->
-        val contents = scan.contents
-        if (contents == null) {
-            status = context.getString(R.string.status_scan_cancelled)
-            return@rememberLauncherForActivityResult
-        }
+    var scanning by remember { mutableStateOf(false) }
+
+    /** Результат сканирования: разбор QR и сопряжение. */
+    fun handleScanned(contents: String) {
         val qr = try {
             PairingQr.parse(contents)
         } catch (e: IllegalArgumentException) {
             status = context.getString(R.string.status_failed, e.message ?: "")
-            return@rememberLauncherForActivityResult
+            return
         }
         busy = true
         status = context.getString(R.string.status_pairing)
@@ -142,7 +138,6 @@ fun PultScreen(deviceId: String, deviceName: String) {
             busy = false
         }
     }
-
     val current = saved
     if (current != null) {
         DisposableEffect(current.token, current.host) {
@@ -169,17 +164,24 @@ fun PultScreen(deviceId: String, deviceName: String) {
         return
     }
 
+    if (scanning) {
+        QrScannerScreen(
+            onResult = { contents ->
+                scanning = false
+                handleScanned(contents)
+            },
+            onCancel = {
+                scanning = false
+                status = context.getString(R.string.status_scan_cancelled)
+            },
+        )
+        return
+    }
+
     PairingIntro(
         status = status,
         busy = busy,
-        onScan = {
-            val options = ScanOptions()
-                .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                .setPrompt(context.getString(R.string.scan_prompt))
-                .setBeepEnabled(false)
-                .setOrientationLocked(true)
-            scanLauncher.launch(options)
-        },
+        onScan = { scanning = true },
     )
 }
 

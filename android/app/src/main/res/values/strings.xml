@@ -62,4 +62,23 @@
     <string name="stop_confirm_text">Программа «%1$s» будет завершена вместе со всеми окнами.</string>
     <string name="status_program_stopped">Программа остановлена: %1$s</string>
     <string name="overlay_scripts_title">Сценарии</string>
-</resources>
+    <string name="scanner_hint">Наведите камеру на QR-код на экране ПК. Код распознается сам.</string>
+    <string name="scanner_torch_on">Фонарик</string>
+    <string name="scanner_torch_off">Выключить фонарик</string>
+    <string name="scanner_cancel">Отмена</string>
+    <string name="scanner_camera_error">Камера недоступна: %1$s</string>
+    <string name="scanner_permission_needed">Для сканирования QR-кода нужен доступ к камере.</string>
+    <string name="scanner_permission_refused">Доступ к камере отклонён. Разрешите его в настройках приложения или нажмите «Разрешить» ещё раз.</string>
+    <string name="scanner_permission_allow">Разрешить камеру</string>    <string name="nav_combos">Комбинации</string>
+    <string name="combos_empty">Комбинаций нет. Создайте их на ПК: в трее «Комбинации…».</string>
+    <string name="combo_steps">Шагов: %1$d</string>
+    <string name="combo_started">Запущена комбинация: %1$s</string>
+    <string name="combo_stopping">Остановка комбинации…</string>
+    <string name="combo_done">Комбинация выполнена</string>
+    <string name="combo_stopped">Комбинация остановлена</string>
+    <string name="combo_progress">Шаг %1$d из %2$d: %3$s</string>
+    <string name="step_launch">открытие программы</string>
+    <string name="step_tray">восстановление из трея</string>
+    <string name="step_script">сценарий в окне</string>
+    <string name="step_delay">пауза</string>
+    <string name="button_combo_stop">Остановить</string></resources>

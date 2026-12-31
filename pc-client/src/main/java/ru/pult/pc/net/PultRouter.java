@@ -85,6 +85,9 @@ public final class PultRouter {
                 case "script.run" -> handleScriptRun(request);
                 case "script.status" -> handleScriptStatus(request);
                 case "script.stop" -> handleScriptStop(request);
+                case "combos.list" -> handleCombosList(request);
+                case "combo.run" -> handleComboRun(request);
+                case "combo.stop" -> handleComboStop(request);
                 default -> Envelope.error(request.requestId(), ErrorCode.UNKNOWN_TYPE,
                         "Команда не поддерживается: " + request.type(), mapper);
             };
@@ -444,8 +447,133 @@ public final class PultRouter {
      * Программа без записи в реестре добавляется автоматически (source = window).
      * Системные окна и окна без доступного пути — null.
      */
-    /** Текущее (не свёрнутое) окно программы с заданным appId, или null. */
-    private HWND windowOfApp(String appId) {
+    /**
+     * Открытие программы для комбинации (версия 1.17, шаг launch): вывести вперёд, если открыта; иначе запустить.
+     * Программа в трее — отдельный шаг tray.
+     */
+    public boolean openProgram(String appId) {
+        Optional<AppRegistry.App> app = apps.find(appId);
+        if (app.isEmpty() || app.get().missing()) {
+            return false;
+        }
+        if (windows.focusIfRunning(app.get())) {
+            return true;
+        }
+        AppLauncher.Command command = launcher.commandFor(app.get());
+        if (command == null) {
+            return false;
+        }
+        try {
+            launcher.start(command);
+        } catch (IOException e) {
+            return false;
+        }
+        windows.focusAfterLaunch(app.get());
+        return true;
+    }
+
+    private ru.pult.pc.combos.ComboStore comboStore;
+    private ru.pult.pc.combos.ComboRunner comboRunner;
+
+    /** Подключение комбинаций (версия 1.17): вызывается из Main после создания исполнителя. */
+    public void attachCombos(ru.pult.pc.combos.ComboStore store, ru.pult.pc.combos.ComboRunner runner) {
+        this.comboStore = store;
+        this.comboRunner = runner;
+    }
+
+    /** combos.list: список комбинаций с количеством шагов (раздел 4.18). */
+    Envelope handleCombosList(Envelope request) {
+        if (comboStore == null) {
+            return Envelope.error(request.requestId(), ErrorCode.INTERNAL, "Комбинации не подключены", mapper);
+        }
+        ArrayNode list = mapper.createArrayNode();
+        try {
+            for (ru.pult.pc.combos.Combo c : comboStore.all()) {
+                ObjectNode n = list.addObject();
+                n.put("comboId", c.comboId());
+                n.put("name", c.name());
+                n.put("stepsCount", c.steps().size());
+            }
+        } catch (IOException e) {
+            return Envelope.error(request.requestId(), ErrorCode.INTERNAL, "Не удалось прочитать комбинации", mapper);
+        }
+        ObjectNode result = mapper.createObjectNode();
+        result.set("combos", list);
+        return Envelope.result(request.requestId(), result);
+    }
+
+    /** combo.run: запуск комбинации в фоне; ход приходит событиями combo.progress (раздел 4.19). */
+    Envelope handleComboRun(Envelope request) {
+        String comboId = textOrNull(request.payload(), "comboId");
+        if (comboId == null) {
+            return badRequest(request, "Отсутствует comboId");
+        }
+        if (comboStore == null || comboRunner == null) {
+            return Envelope.error(request.requestId(), ErrorCode.INTERNAL, "Комбинации не подключены", mapper);
+        }
+        if (comboRunner.running() != null) {
+            return badRequest(request, "Уже выполняется комбинация");
+        }
+        ru.pult.pc.combos.Combo combo;
+        try {
+            combo = comboStore.find(comboId).orElse(null);
+        } catch (IOException e) {
+            return Envelope.error(request.requestId(), ErrorCode.INTERNAL, "Не удалось прочитать комбинацию", mapper);
+        }
+        if (combo == null) {
+            return badRequest(request, "Комбинация не найдена");
+        }
+        List<String> errors = combo.validate();
+        if (!errors.isEmpty()) {
+            return badRequest(request, errors.get(0));
+        }
+        ru.pult.pc.combos.Combo toRun = combo;
+        Thread worker = new Thread(() -> {
+            try {
+                comboRunner.run(toRun);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }, "pult-combo-phone");
+        worker.setDaemon(true);
+        worker.start();
+        ObjectNode result = mapper.createObjectNode();
+        result.put("comboId", comboId);
+        result.put("state", "started");
+        return Envelope.result(request.requestId(), result);
+    }
+
+    /** combo.stop: текущий шаг завершается, следующие не выполняются. */
+    Envelope handleComboStop(Envelope request) {
+        if (comboRunner == null) {
+            return Envelope.error(request.requestId(), ErrorCode.INTERNAL, "Комбинации не подключены", mapper);
+        }
+        boolean was = comboRunner.running() != null;
+        comboRunner.stop();
+        ObjectNode result = mapper.createObjectNode();
+        result.put("state", was ? "stopping" : "idle");
+        return Envelope.result(request.requestId(), result);
+    }
+    /** Программа по appId (для шагов комбинаций). */
+    public Optional<AppRegistry.App> programOf(String appId) {
+        return apps.find(appId);
+    }
+
+    /** Сценарий по идентификатору (для шагов комбинаций). */
+    public ru.pult.pc.scripts.Script scriptOf(String scriptId) {
+        return scripts.find(scriptId);
+    }
+
+    /** Исполнитель сценариев и связь с окнами программ (для шагов комбинаций). */
+    public ru.pult.pc.scripts.ScriptRunner scriptRunner() {
+        return runner;
+    }
+
+    public ru.pult.pc.scripts.WindowLauncher windowLauncher() {
+        return scriptLauncher;
+    }
+
+    public HWND windowOfApp(String appId) {
         if (appId == null) return null;
         for (ru.pult.pc.launchers.WindowList.WindowInfo w : ru.pult.pc.launchers.WindowList.openWindows()) {
             if (w.minimized()) continue;
@@ -457,8 +585,6 @@ public final class PultRouter {
     }
     /** appId программы по дескриптору окна (версия 1.16, запись сценария). null — системное окно. */
     public String appIdOfWindow(com.sun.jna.platform.win32.WinDef.HWND hwnd) {
-        String dbgExe = ru.pult.pc.scripts.WindowTarget.exePathOf(hwnd);
-        System.out.println("appIdOfWindow: exe=[" + dbgExe + "] совпадения=" + apps.all().stream().filter(a -> a.exePath() != null && a.exePath().equalsIgnoreCase(String.valueOf(dbgExe))).map(a -> a.appId() + "/" + a.source()).toList());
         String process = ru.pult.pc.scripts.WindowTarget.processName(hwnd);
         if (isSystemWindowProcess(process)) {
             return null;

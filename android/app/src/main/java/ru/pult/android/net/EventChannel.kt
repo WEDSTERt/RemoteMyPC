@@ -22,6 +22,8 @@ sealed interface PcEvent {
     data class AppsUpdated(val revision: Long) : PcEvent
     /** script.finished (раздел 5.5): итог сценария. */
     data class ScriptFinished(val payload: JsonObject) : PcEvent
+    /** combo.progress (раздел 5.7): ход комбинации. */
+    data class ComboProgress(val payload: JsonObject) : PcEvent
 }
 
 /** Разбор входящих событий. Чистые функции, тестируются на JVM. */
@@ -34,6 +36,7 @@ object EventParser {
             envelope.payload["revision"]?.jsonPrimitive?.longOrNull ?: 0L,
         )
         "script.finished" -> PcEvent.ScriptFinished(envelope.payload)
+        "combo.progress" -> PcEvent.ComboProgress(envelope.payload)
         else -> null
     }
 }

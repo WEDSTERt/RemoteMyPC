@@ -50,10 +50,33 @@ object AppsParser {
     )
 
     /** Фильтр поиска по названию без учёта регистра. Пустой запрос — все программы. */
+    /** Понятное название источника программы (версия 1.17): Steam, Магазин, Меню Пуск и т. д. */
+    fun sourceLabel(source: String): String = when (source) {
+        "steam" -> "Steam"
+        "store" -> "Магазин"
+        "startmenu" -> "Меню Пуск"
+        "epic" -> "Epic"
+        "ubisoft" -> "Ubisoft"
+        "gog" -> "GOG"
+        "window" -> "Окно"
+        "manual" -> "Трей"
+        else -> source
+    }
+
+    /** Название с источником: «Black Desert · Steam», чтобы одинаковые названия различались. */
+    fun displayName(app: PcApp): String = "${app.name} · ${sourceLabel(app.source)}"
+
+    /**
+     * Поиск по названию и источнику: каждое слово запроса должно встречаться в названии или в источнике.
+     * «black steam» найдёт Black Desert из Steam, «black» — все версии Black Desert.
+     */
     fun search(apps: List<PcApp>, query: String): List<PcApp> {
-        val q = query.trim()
-        if (q.isEmpty()) return apps
-        return apps.filter { it.name.contains(q, ignoreCase = true) }
+        val words = query.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        if (words.isEmpty()) return apps
+        return apps.filter { app ->
+            val haystack = "${app.name} ${sourceLabel(app.source)} ${app.source}"
+            words.all { haystack.contains(it, ignoreCase = true) }
+        }
     }
 
     /** Запрос apps.list с необязательным includeHidden. */

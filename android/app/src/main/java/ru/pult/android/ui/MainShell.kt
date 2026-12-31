@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Visibility
@@ -25,7 +26,7 @@ import ru.pult.android.net.PultClient
 import ru.pult.android.security.PairingStore
 
 /** Разделы приложения после сопряжения (нижняя навигация). */
-enum class Section { PROGRAMS, WINDOWS, TRAY }
+enum class Section { PROGRAMS, WINDOWS, TRAY, COMBOS }
 
 /**
  * Каркас с нижней навигацией: «Программы», «Окна» (открытые окна), «В трее» (фоновые программы).
@@ -55,6 +56,12 @@ fun MainShell(saved: PairingStore.Saved, client: PultClient, onForget: () -> Uni
                     icon = { Icon(Icons.Filled.Layers, contentDescription = null) },
                     label = { Text(stringResource(R.string.nav_tray)) },
                 )
+                NavigationBarItem(
+                    selected = section == Section.COMBOS,
+                    onClick = { section = Section.COMBOS },
+                    icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = null) },
+                    label = { Text(stringResource(R.string.nav_combos)) },
+                )
             }
         },
     ) { padding ->
@@ -63,6 +70,7 @@ fun MainShell(saved: PairingStore.Saved, client: PultClient, onForget: () -> Uni
                 Section.PROGRAMS -> AppsScreen(saved = saved, client = client, onForget = onForget)
                 Section.WINDOWS -> ru.pult.android.overlay.WindowsScreen(saved = saved, client = client)
                 Section.TRAY -> ru.pult.android.overlay.TrayScreen(saved = saved, client = client)
+                Section.COMBOS -> CombosScreen(saved = saved, client = client)
             }
         }
     }

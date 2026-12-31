@@ -229,7 +229,7 @@ public final class ScriptEditorWindow {
         appBox.removeAllItems();
         // Все программы, включая скрытые: скрытие касается списка программ телефона, не выбора для сценария (версия 1.16).
         for (AppRegistry.App app : apps.visible(true)) {
-            appBox.addItem(new AppItem(app.appId(), app.name()));
+            appBox.addItem(new AppItem(app.appId(), ru.pult.pc.storage.AppSources.withSource(app)));
         }
     }
 

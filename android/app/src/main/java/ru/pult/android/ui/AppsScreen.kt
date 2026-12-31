@@ -201,7 +201,7 @@ fun AppsScreen(saved: PairingStore.Saved, client: PultClient, onForget: () -> Un
             ) {
                 items(shown, key = { it.appId }) { app ->
                     IconTile(
-                        name = app.name,
+                        name = ru.pult.android.apps.AppsParser.displayName(app),
                         bitmap = IconCache.entries[app.appId]?.second,
                         iconKey = app.appId + app.iconHash,
                         onNeedIcon = { loadIcon(app) },

@@ -87,6 +87,32 @@ public final class WindowList {
         return result;
     }
 
+    /**
+     * Открытие программы из трея (версия 1.16): у программы, свёрнутой в трей, главного окна нет в списке видимых,
+     * но окно с заголовком существует. Ищем такие окна процесса по пути exe, восстанавливаем и выводим вперёд.
+     * false, если окон нет (тогда программа действительно не запущена и её нужно запустить).
+     */
+    public static boolean restoreFromTray(String exePath) {
+        if (exePath == null || exePath.isBlank()) {
+            return false;
+        }
+        List<HWND> found = new ArrayList<>();
+        User32.INSTANCE.EnumWindows((hwnd, data) -> {
+            if (!WindowTarget.windowText(hwnd).isEmpty()) {
+                String exe = WindowTarget.exePathOf(hwnd);
+                if (exe != null && exe.equalsIgnoreCase(exePath)) {
+                    found.add(hwnd);
+                }
+            }
+            return true;
+        }, null);
+        if (found.isEmpty()) {
+            return false;
+        }
+        HWND target = found.get(0);
+        User32.INSTANCE.ShowWindow(target, 9); // SW_RESTORE: показать скрытое и развернуть свёрнутое
+        return restore(target);
+    }
     /** Окно с признаком свёрнутости. */
     public record WindowInfo(HWND handle, String process, String title, boolean minimized) {
         public long windowId() {

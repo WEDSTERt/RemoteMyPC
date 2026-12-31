@@ -250,6 +250,11 @@ public final class PultRouter {
             result.put("state", "focused");
             return Envelope.result(request.requestId(), result);
         }
+        // Программа в трее: главное окно скрыто, восстанавливаем его, а не запускаем второй экземпляр (версия 1.16).
+        if (ru.pult.pc.launchers.WindowList.restoreFromTray(app.get().exePath())) {
+            result.put("state", "restored");
+            return Envelope.result(request.requestId(), result);
+        }
         AppLauncher.Command command = launcher.commandFor(app.get());
         if (command == null) {
             return Envelope.error(request.requestId(), ErrorCode.APP_LAUNCH_FAILED,

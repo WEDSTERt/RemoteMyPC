@@ -1,0 +1,30 @@
+# сборка и кэши
+build/
+.gradle/
+.kotlin/
+out/
+*.class
+*.apk
+*.aab
+
+# среды разработки
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# локальные настройки машины (путь к SDK и т.п.)
+local.properties
+
+# ключи, пароли, токены — никогда не коммитить
+*.p12
+*.jks
+*.keystore
+*.pfx
+*.pem
+*.key
+*.dpapi
+keystore.pass
+*.env
+.env

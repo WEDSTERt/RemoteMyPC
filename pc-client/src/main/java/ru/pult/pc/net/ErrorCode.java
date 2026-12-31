@@ -1,0 +1,24 @@
+package ru.pult.pc.net;
+
+/** Коды ошибок из docs/protocol.md, раздел 3. */
+public enum ErrorCode {
+    BAD_REQUEST,
+    UNKNOWN_TYPE,
+    PROTOCOL_MISMATCH,
+    UNAUTHORIZED,
+    AUTH_LOCKED,
+    PAIRING_DISABLED,
+    PAIRING_CODE_INVALID,
+    DEVICE_REVOKED,
+    APP_NOT_FOUND,
+    APP_LAUNCH_FAILED,
+    SCRIPT_NOT_FOUND,
+    SCRIPT_ALREADY_RUNNING,
+    SCRIPT_INVALID,
+    WINDOW_NOT_FOUND,
+    WINDOW_NOT_ACTIVE,
+    PIXEL_TIMEOUT,
+    INPUT_FAILED,
+    SCRIPT_STOPPED,
+    INTERNAL
+}
